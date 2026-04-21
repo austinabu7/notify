@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Events Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; color: #1a1a2e; }
+
+        .navbar { background: #1a1a2e; color: white; padding: 0 24px; height: 56px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+        .navbar h1 { font-size: 18px; font-weight: 600; }
+
+        /* Bell */
+        .notification-area { position: relative; cursor: pointer; padding: 8px; }
+        .bell-icon { font-size: 22px; }
+        .notification-badge { position: absolute; top: 0; right: 0; background: #e74c3c; color: white; border-radius: 50%; min-width: 20px; height: 20px; font-size: 11px; font-weight: 700; display: none; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid #1a1a2e; }
+        .notification-badge.visible { display: flex; }
+
+        /* Dropdown */
+        .notification-dropdown { display: none; position: absolute; top: 48px; right: 0; width: 440px; max-height: 560px; background: white; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,0.2); z-index: 2000; overflow: hidden; }
+        .notification-dropdown.active { display: block; }
+
+        .dropdown-header { padding: 14px 20px 8px; display: flex; justify-content: space-between; align-items: center; }
+        .dropdown-header span { font-weight: 700; font-size: 15px; color: #1a1a2e; }
+        .dropdown-header a { font-size: 13px; color: #0077b6; text-decoration: none; }
+        .dropdown-header a:hover { text-decoration: underline; }
+
+        .dropdown-subheader { padding: 4px 20px 10px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f0f0f0; }
+        .subheader-left { display: flex; align-items: center; gap: 6px; }
+        .subheader-right { display: flex; align-items: center; gap: 6px; }
+        .last-updated { font-size: 11px; color: #999; }
+        .last-updated.success { color: #2e7d32; }
+
+        .icon-btn { background: none; border: 1px solid #e0e0e0; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 13px; padding: 0; transition: all 0.2s; }
+        .icon-btn:hover { background: #e3f2fd; border-color: #90caf9; }
+        .icon-btn.active { background: #e3f2fd; border-color: #1976d2; }
+        .icon-btn.spinning span { animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Time Filter */
+        .time-filter-box { display: none; margin: 0 12px 10px; padding: 14px 16px; background: #f8f9fa; border: 1px solid #e0e0e0; border-radius: 10px; position: relative; }
+        .time-filter-box.active { display: block; }
+        .filter-title { font-size: 13px; font-weight: 600; color: #333; margin-bottom: 10px; }
+        .filter-close-btn { position: absolute; top: 8px; right: 8px; background: none; border: none; font-size: 18px; cursor: pointer; color: #999; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+        .filter-close-btn:hover { background: #ffebee; color: #c62828; }
+        .filter-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .filter-row label { font-size: 12px; color: #555; width: 36px; font-weight: 600; }
+        .filter-row input[type="date"], .filter-row input[type="time"] { padding: 5px 8px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; font-family: inherit; }
+        .filter-row input[type="date"] { width: 130px; }
+        .filter-row input[type="time"] { width: 95px; }
+        .quick-filters { display: flex; gap: 6px; margin: 10px 0 8px; flex-wrap: wrap; }
+        .quick-btn { padding: 4px 10px; border: 1px solid #d0d0d0; background: white; border-radius: 14px; font-size: 11px; cursor: pointer; transition: all 0.15s; font-family: inherit; color: #444; }
+        .quick-btn:hover { background: #e3f2fd; border-color: #90caf9; color: #1565c0; }
+        .quick-btn.active-quick { background: #1976d2; color: white; border-color: #1976d2; }
+        .apply-filter-btn { width: 100%; padding: 7px; background: #1976d2; color: white; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; margin-top: 4px; }
+        .apply-filter-btn:hover { background: #1565c0; }
+
+        .filter-banner { padding: 6px 20px; background: #e3f2fd; font-size: 11px; color: #1565c0; display: none; align-items: center; justify-content: space-between; border-bottom: 1px solid #bbdefb; }
+        .filter-banner.visible { display: flex; }
+        .clear-link { color: #c62828; cursor: pointer; font-weight: 600; font-size: 11px; }
+        .clear-link:hover { text-decoration: underline; }
+
+        /* Notification Items */
+        .notification-list { max-height: 360px; overflow-y: auto; }
+        .notification-item { display: flex; align-items: flex-start; gap: 14px; padding: 14px 20px; border-bottom: 1px solid #f5f5f5; cursor: pointer; transition: background 0.15s; }
+        .notification-item:hover { background: #f0f7ff; }
+        .notification-item.unread { background: #f8fbff; }
+        .notif-icon-wrap { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; margin-top: 2px; }
+        .notif-icon-wrap.online { background: #e8f5e9; color: #2e7d32; }
+        .notif-icon-wrap.offline { background: #fce4ec; color: #c62828; }
+        .notif-icon-wrap.warning { background: #fff3e0; color: #e65100; }
+        .notif-icon-wrap.info { background: #e3f2fd; color: #1565c0; }
+        .notif-icon-wrap.default { background: #f5f5f5; color: #616161; }
+        .notif-content { flex: 1; min-width: 0; }
+        .notif-title { font-size: 13px; color: #1a1a2e; line-height: 1.4; }
+        .notif-title strong { font-weight: 600; }
+        .notif-operator { font-size: 12px; color: #666; margin-top: 3px; }
+        .notif-time { font-size: 11px; color: #aaa; margin-top: 3px; }
+        .new-tag { display: inline-block; font-size: 10px; font-weight: 700; color: #e74c3c; margin-left: 6px; }
+        .no-notifs { padding: 32px; text-align: center; color: #aaa; font-size: 14px; }
+
+        /* Dashboard Table */
+        .container { max-width: 1200px; margin: 24px auto; padding: 0 16px; }
+        .dashboard-card { background: white; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); overflow: hidden; }
+        .card-header { padding: 16px 20px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+        .card-header h2 { font-size: 16px; font-weight: 600; }
+        .record-count { font-size: 13px; color: #888; }
+        table { width: 100%; border-collapse: collapse; }
+        thead th { background: #fafafa; padding: 10px 14px; text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; color: #666; border-bottom: 2px solid #eee; }
+        tbody td { padding: 10px 14px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+        tbody tr:hover { background: #fafcff; cursor: pointer; }
+        .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        .tag-true { background: #d4edda; color: #155724; }
+        .tag-false { background: #f8d7da; color: #721c24; }
+        .pagination { display: flex; justify-content: center; align-items: center; padding: 16px; gap: 8px; }
+        .pagination button { padding: 6px 14px; border: 1px solid #ddd; background: white; border-radius: 4px; cursor: pointer; font-size: 13px; }
+        .pagination button:hover:not(:disabled) { background: #1a1a2e; color: white; border-color: #1a1a2e; }
+        .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .page-info { font-size: 13px; color: #666; }
+        .loading { text-align: center; padding: 40px; color: #aaa; }
+        .loading::after { content: ''; display: inline-block; width: 20px; height: 20px; border: 2px solid #ddd; border-top-color: #1a1a2e; border-radius: 50%; animation: spin 0.8s linear infinite; margin-left: 8px; vertical-align: middle; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <h1>📡 Network Events Dashboard</h1>
+    <div class="notification-area" id="notificationArea">
+        <div class="bell-icon">🔔<div class="notification-badge" id="notifBadge">0</div></div>
+        <div class="notification-dropdown" id="notifDropdown">
+
+            <div class="dropdown-header">
+                <span>Network events</span>
+                <a href="#" id="seeAllLink">See all events</a>
+            </div>
+
+            <div class="dropdown-subheader">
+                <div class="subheader-left">
+                    <span class="last-updated" id="lastUpdatedText">Loading...</span>
+                </div>
+                <div class="subheader-right">
+                    <button class="icon-btn" id="refreshBtn" title="Refresh"><span id="refreshIcon">🔄</span></button>
+                    <button class="icon-btn" id="filterToggleBtn" title="Filter by time"><span>🕐</span></button>
+                </div>
+            </div>
+
+            <div class="time-filter-box" id="timeFilterBox">
+                <div class="filter-title">Filter by time period</div>
+                <button class="filter-close-btn" id="filterCloseBtn" title="Clear filter & show all">✕</button>
+                <div class="filter-row">
+                    <label>From</label>
+                    <input type="date" id="filterFromDate">
+                    <input type="time" id="filterFromTime" value="00:00">
+                </div>
+                <div class="filter-row">
+                    <label>To</label>
+                    <input type="date" id="filterToDate">
+                    <input type="time" id="filterToTime" value="23:59">
+                </div>
+                <div class="quick-filters">
+                    <button class="quick-btn" data-hours="1">Last 1 hr</button>
+                    <button class="quick-btn" data-hours="6">Last 6 hrs</button>
+                    <button class="quick-btn" data-hours="24">Last 24 hrs</button>
+                    <button class="quick-btn" data-hours="168">Last 7 days</button>
+                    <button class="quick-btn" data-hours="720">Last 30 days</button>
+                </div>
+                <button class="apply-filter-btn" id="applyFilterBtn">Apply Filter</button>
+            </div>
+
+            <div class="filter-banner" id="filterBanner">
+                <span id="filterBannerText"></span>
+                <span class="clear-link" id="clearFilterLink">✕ Clear</span>
+            </div>
+
+            <div class="notification-list" id="notifList">
+                <div class="no-notifs">Loading...</div>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="dashboard-card">
+        <div class="card-header">
+            <h2>All Network Events</h2>
+            <span class="record-count" id="recordCount"></span>
+        </div>
+        <div id="tableContainer"><div class="loading">Loading data</div></div>
+        <div class="pagination" id="pagination" style="display:none;">
+            <button id="btnPrev" onclick="changePage(-1)">← Previous</button>
+            <span class="page-info" id="pageInfo"></span>
+            <button id="btnNext" onclick="changePage(1)">Next →</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ═══════════════════════════════════════════════════════════
+    //  STATE
+    // ═══════════════════════════════════════════════════════════
+
+    const STORAGE_KEY = 'notif_lastSeenTime';
+    let currentPage = 0, totalPages = 0;
+    let notifications = [], unreadCount = 0;
+    let lastRefreshTime = Date.now();
+    let lastManualRefresh = 0;
+    let isFilterActive = false;
+    const REFRESH_COOLDOWN = 3000;
+
+    // ═══════════════════════════════════════════════════════════
+    //  EVENT DISPLAY (icon + status based on event name)
+    // ═══════════════════════════════════════════════════════════
+
+    function getEventDisplay(eventName) {
+        if (!eventName) return { icon: '●', css: 'default', status: 'event received.' };
+        const n = eventName.toUpperCase();
+        if ((n.includes('ACTIVATED') && !n.includes('DEACTIVATED')) || n.includes('SESSION_NOTIFICATION'))
+            return { icon: '↑', css: 'online', status: 'is online.' };
+        if (n.includes('DEACTIVATED') || n.includes('DISCONNECTED'))
+            return { icon: '↓', css: 'offline', status: 'is offline.' };
+        if (n.includes('ERROR') || n.includes('ALERT') || n.includes('LIMIT'))
+            return { icon: '⚠', css: 'warning', status: 'data limit reached.' };
+        if (n.includes('PROFILE') || n.includes('UPDATED') || n.includes('CHANGED'))
+            return { icon: '🔄', css: 'info', status: 'profile updated.' };
+        return { icon: '●', css: 'default', status: 'event received.' };
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    //  HELPERS
+    // ═══════════════════════════════════════════════════════════
+
+    function getLastSeenTime() { return localStorage.getItem(STORAGE_KEY) || ''; }
+    function saveLastSeenTime() {
+        let latest = '';
+        for (const n of notifications) if (n.eventTime && n.eventTime > latest) latest = n.eventTime;
+        if (latest) localStorage.setItem(STORAGE_KEY, latest);
+    }
+
+    function timeAgo(ds) {
+        if (!ds) return '';
+        const d = new Date(ds), now = new Date(), ms = now - d;
+        if (ms < 0 || isNaN(ms)) return d.toLocaleString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+        const s=Math.floor(ms/1000), m=Math.floor(s/60), h=Math.floor(m/60), dy=Math.floor(h/24);
+        if (s<5) return 'Just now'; if (s<60) return s+'s ago'; if (m<60) return m+'m ago';
+        if (h<24) return h+'h ago'; if (dy<30) return dy+'d ago'; return Math.floor(dy/30)+'mo ago';
+    }
+
+    function esc(str) {
+        if (str == null) return '—';
+        const d = document.createElement('div'); d.textContent = String(str); return d.innerHTML;
+    }
+
+    function shortDate(ds) {
+        if (!ds) return '';
+        return new Date(ds).toLocaleString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    //  FEATURE 1: LOAD NOTIFICATIONS
+    //  Called on: page load, refresh, clear filter, apply filter
+    // ═══════════════════════════════════════════════════════════
+
+    async function loadNotifications(fromTime, toTime) {
+        try {
+            const lastSeen = getLastSeenTime();
+            const params = [];
+            if (lastSeen) params.push('lastSeenTime=' + encodeURIComponent(lastSeen));
+            if (fromTime) params.push('fromTime=' + encodeURIComponent(fromTime));
+            if (toTime) params.push('toTime=' + encodeURIComponent(toTime));
+
+            const url = '/notifications' + (params.length ? '?' + params.join('&') : '');
+            const res = await fetch(url);
+            const json = await res.json();
+
+            notifications = json.data;
+            unreadCount = json.unreadCount;
+            lastRefreshTime = Date.now();
+
+            updateBadge();
+            renderNotificationList();
+            updateTimerText();
+            return json;
+        } catch (err) {
+            console.error('loadNotifications failed:', err);
+            return null;
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    //  BADGE
+    // ═══════════════════════════════════════════════════════════
+
+    function updateBadge() {
+        const b = document.getElementById('notifBadge');
+        if (unreadCount > 0) { b.classList.add('visible'); b.textContent = unreadCount > 99 ? '99+' : unreadCount; }
+        else b.classList.remove('visible');
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    //  RENDER NOTIFICATION LIST
+    // ═══════════════════════════════════════════════════════════
+
+    function renderNotificationList() {
+        const el = document.getElementById('notifList');
+        if (!notifications.length) { el.innerHTML = '<div class="no-notifs">No events found</div>'; return; }
+
+        let html = '';
+        for (const n of notifications) {
+            const d = getEventDisplay(n.eventName);
+            html += `<div class="notification-item ${n.unread ? 'unread' : ''}" data-id="${esc(n.id)}">
+            <div class="notif-icon-wrap ${d.css}">${d.icon}</div>
+            <div class="notif-content">
+                <div class="notif-title"><strong>${esc(n.iccid)}</strong> ${d.status}${n.unread ? '<span class="new-tag">NEW</span>' : ''}</div>
+                <div class="notif-operator">Operator: ${esc(n.companyName)}</div>
+                <div class="notif-time">${timeAgo(n.eventTime)}</div>
+            </div></div>`;
+        }
+        el.innerHTML = html;
+        el.scrollTop = 0; // Always show latest at top
+
+        el.querySelectorAll('.notification-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const id = item.getAttribute('data-id');
+                if (id) window.location.href = 'detail.html?id=' + encodeURIComponent(id);
+            });
+        });
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    //  FEATURE 2: REFRESH BUTTON + "Updated X ago"
+    // ═══════════════════════════════════════════════════════════
+
+    setInterval(updateTimerText, 10000);
+
+    function updateTimerText() {
+        const el = document.getElementById('lastUpdatedText');
+        if (!el || el.classList.contains('success')) return;
+        const s = Math.floor((Date.now() - lastRefreshTime) / 1000);
+        if (s < 5) el.textContent = 'Updated just now';
+        else if (s < 60) el.textContent = 'Updated ' + s + 's ago';
+        else if (s < 3600) el.textContent = 'Updated ' + Math.floor(s/60) + 'm ago';
+        else el.textContent = 'Updated ' + Math.floor(s/3600) + 'h ago';
+    }
+
+    async function doRefresh() {
+        const btn = document.getElementById('refreshBtn');
+        const st = document.getElementById('lastUpdatedText');
+        if (btn.classList.contains('spinning')) return;
+        if (Date.now() - lastManualRefresh < REFRESH_COOLDOWN) { st.textContent = 'Wait...'; return; }
+        lastManualRefresh = Date.now();
+
+        btn.classList.add('spinning');
+        st.textContent = 'Refreshing...';
+        st.classList.remove('success');
+
+        const prev = notifications.length;
+        let result;
+
+        if (isFilterActive) {
+            const fd = document.getElementById('filterFromDate').value;
+            const ft = document.getElementById('filterFromTime').value;
+            const td = document.getElementById('filterToDate').value;
+            const tt = document.getElementById('filterToTime').value;
+            result = await loadNotifications(fd+'T'+(ft||'00:00'), td+'T'+(tt||'23:59'));
+        } else {
+            result = await loadNotifications();
+        }
+
+        if (result) {
+            const delta = notifications.length - prev;
+            st.textContent = delta > 0 ? `✓ ${delta} new event${delta>1?'s':''}` : '✓ All caught up';
+            st.classList.add('success');
+            setTimeout(() => { st.classList.remove('success'); updateTimerText(); }, 5000);
+        } else {
+            st.textContent = '✗ Failed';
+        }
+        setTimeout(() => btn.classList.remove('spinning'), 500);
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', (e) => { e.stopPropagation(); doRefresh(); });
+
+    // ═══════════════════════════════════════════════════════════
+    //  FEATURE 3: TIME FILTER BOX
+    // ═══════════════════════════════════════════════════════════
+
+    // Toggle filter box
+    document.getElementById('filterToggleBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const box = document.getElementById('timeFilterBox');
+        const btn = document.getElementById('filterToggleBtn');
+        const opening = !box.classList.contains('active');
+        box.classList.toggle('active');
+        btn.classList.toggle('active', opening);
+
+        if (opening) {
+            const today = new Date().toISOString().split('T')[0];
+            const weekAgo = new Date(Date.now() - 7*86400000).toISOString().split('T')[0];
+            if (!document.getElementById('filterFromDate').value) document.getElementById('filterFromDate').value = weekAgo;
+            if (!document.getElementById('filterToDate').value) document.getElementById('filterToDate').value = today;
+        }
+    });
+
+    // Quick filter buttons
+    document.querySelectorAll('.quick-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const hours = parseInt(btn.getAttribute('data-hours'));
+            const now = new Date(), from = new Date(now - hours*3600000);
+
+            document.getElementById('filterFromDate').value = from.toISOString().split('T')[0];
+            document.getElementById('filterFromTime').value = from.toTimeString().substring(0,5);
+            document.getElementById('filterToDate').value = now.toISOString().split('T')[0];
+            document.getElementById('filterToTime').value = now.toTimeString().substring(0,5);
+
+            document.querySelectorAll('.quick-btn').forEach(b => b.classList.remove('active-quick'));
+            btn.classList.add('active-quick');
+        });
+    });
+
+    // Apply filter
+    document.getElementById('applyFilterBtn').addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const fd = document.getElementById('filterFromDate').value;
+        const ft = document.getElementById('filterFromTime').value || '00:00';
+        const td = document.getElementById('filterToDate').value;
+        const tt = document.getElementById('filterToTime').value || '23:59';
+
+        if (!fd || !td) { alert('Please select both From and To dates.'); return; }
+
+        const fromStr = fd + 'T' + ft;
+        const toStr = td + 'T' + tt;
+        if (fromStr >= toStr) { alert('From must be before To.'); return; }
+
+        isFilterActive = true;
+
+        // Show banner
+        document.getElementById('filterBanner').classList.add('visible');
+        document.getElementById('filterBannerText').textContent = `${shortDate(fromStr)} → ${shortDate(toStr)}`;
+
+        // Close filter box
+        document.getElementById('timeFilterBox').classList.remove('active');
+        document.getElementById('filterToggleBtn').classList.add('active');
+
+        const st = document.getElementById('lastUpdatedText');
+        st.textContent = 'Filtering...';
+        await loadNotifications(fromStr, toStr);
+        st.textContent = `✓ ${notifications.length} event${notifications.length!==1?'s':''} found`;
+        st.classList.add('success');
+        setTimeout(() => { st.classList.remove('success'); updateTimerText(); }, 5000);
+    });
+
+    // ✕ Clear filter — resets everything back to step 1/2
+    function clearFilter() {
+        isFilterActive = false;
+        document.getElementById('timeFilterBox').classList.remove('active');
+        document.getElementById('filterBanner').classList.remove('visible');
+        document.getElementById('filterToggleBtn').classList.remove('active');
+        document.querySelectorAll('.quick-btn').forEach(b => b.classList.remove('active-quick'));
+        document.getElementById('filterFromDate').value = '';
+        document.getElementById('filterFromTime').value = '00:00';
+        document.getElementById('filterToDate').value = '';
+        document.getElementById('filterToTime').value = '23:59';
+
+        // Full refresh — shows all latest events, same as step 1
+        doRefresh();
+    }
+
+    document.getElementById('filterCloseBtn').addEventListener('click', (e) => { e.stopPropagation(); clearFilter(); });
+    document.getElementById('clearFilterLink').addEventListener('click', (e) => { e.stopPropagation(); clearFilter(); });
+    document.getElementById('timeFilterBox').addEventListener('click', (e) => e.stopPropagation());
+
+    // ═══════════════════════════════════════════════════════════
+    //  BELL CLICK — Open dropdown, mark as read
+    // ═══════════════════════════════════════════════════════════
+
+    document.getElementById('notificationArea').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const dd = document.getElementById('notifDropdown');
+        const opening = !dd.classList.contains('active');
+        dd.classList.toggle('active');
+
+        if (opening) {
+            saveLastSeenTime();
+            notifications.forEach(n => n.unread = false);
+            unreadCount = 0;
+            updateBadge();
+            renderNotificationList();
+        }
+    });
+
+    document.addEventListener('click', () => document.getElementById('notifDropdown').classList.remove('active'));
+    document.getElementById('notifDropdown').addEventListener('click', (e) => e.stopPropagation());
+
+    document.getElementById('seeAllLink').addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        document.getElementById('notifDropdown').classList.remove('active');
+        window.scrollTo({ top: document.querySelector('.container').offsetTop, behavior: 'smooth' });
+    });
+
+    // Auto-refresh when tab becomes visible after being away
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && !isFilterActive) {
+            if (Date.now() - lastRefreshTime > 30000) doRefresh();
+        }
+    });
+
+    // ═══════════════════════════════════════════════════════════
+    //  DASHBOARD TABLE
+    // ═══════════════════════════════════════════════════════════
+
+    async function loadDashboard(page) {
+        const c = document.getElementById('tableContainer');
+        c.innerHTML = '<div class="loading">Loading data</div>';
+        try {
+            const res = await fetch('/networkevents?page=' + page);
+            const json = await res.json();
+            currentPage = json.page; totalPages = json.totalPages;
+            document.getElementById('recordCount').textContent = json.totalRecords + ' total records';
+
+            if (!json.data.length) { c.innerHTML = '<div class="no-notifs">No events found</div>'; document.getElementById('pagination').style.display='none'; return; }
+
+            let html = '<table><thead><tr><th>Event Name</th><th>ICCID</th><th>Session ID</th><th>SIM ID</th><th>Group</th><th>Company</th><th>Multi-SIM</th><th>Recovery</th><th>Event Time</th></tr></thead><tbody>';
+            for (const e of json.data) {
+                html += `<tr data-id="${esc(e.id)}"><td><strong>${esc(e.eventName)}</strong></td><td>${esc(e.iccid)}</td><td>${esc(e.sessionId)}</td><td>${esc(e.simId)}</td><td>${esc(e.groupName)}</td><td>${esc(e.companyName)}</td><td><span class="tag ${e.multiSim?'tag-true':'tag-false'}">${e.multiSim}</span></td><td><span class="tag ${e.recovery?'tag-true':'tag-false'}">${e.recovery}</span></td><td>${esc(e.eventTime)}</td></tr>`;
+            }
+            html += '</tbody></table>';
+            c.innerHTML = html;
+
+            c.querySelectorAll('tr[data-id]').forEach(r => r.addEventListener('click', () => {
+                const id = r.getAttribute('data-id'); if (id) window.location.href = 'detail.html?id=' + encodeURIComponent(id);
+            }));
+
+            document.getElementById('pagination').style.display = 'flex';
+            document.getElementById('pageInfo').textContent = `Page ${currentPage+1} of ${totalPages}`;
+            document.getElementById('btnPrev').disabled = currentPage === 0;
+            document.getElementById('btnNext').disabled = currentPage >= totalPages - 1;
+        } catch (err) { c.innerHTML = '<div class="no-notifs">Error loading data.</div>'; }
+    }
+
+    function changePage(delta) { const p = currentPage + delta; if (p >= 0 && p < totalPages) loadDashboard(p); }
+
+    // ═══════════════════════════════════════════════════════════
+    //  INIT — Page load, pre-load everything
+    // ═══════════════════════════════════════════════════════════
+
+    loadNotifications(); // Pre-load notifications immediately
+    loadDashboard(0);    // Load dashboard table
+
+</script>
+</body>
+</html>

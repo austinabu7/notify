@@ -1,0 +1,63 @@
+<div class="dropdown">
+
+  <!-- Header -->
+  <div class="dropdown-header">
+    <span>Network events</span>
+    <a routerLink="/">See all events</a>
+  </div>
+
+  <!-- Subheader: Updated X ago + Refresh + Filter toggle -->
+  <div class="dropdown-subheader">
+    <span class="last-updated">{{ lastUpdatedText }}</span>
+    <div class="actions">
+      <button class="icon-btn" [class.spinning]="isRefreshing"
+              (click)="onRefreshClick($event)" title="Refresh">
+        <span>🔄</span>
+      </button>
+      <button class="icon-btn" [class.active]="isFilterBoxOpen || isFilterActive"
+              (click)="toggleFilterBox($event)" title="Filter by time">
+        <span>🕐</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Time Filter Box -->
+  <app-time-filter
+    *ngIf="isFilterBoxOpen"
+    (apply)="onFilterApplied($event)"
+    (clear)="onFilterCleared()"
+    (click)="$event.stopPropagation()">
+  </app-time-filter>
+
+  <!-- Filter Active Banner -->
+  <div class="filter-banner" *ngIf="isFilterActive">
+    <span>{{ formatDateShort(filterFromTime) }} → {{ formatDateShort(filterToTime) }}</span>
+    <span class="clear-link" (click)="onFilterCleared()">✕ Clear</span>
+  </div>
+
+  <!-- Notification List -->
+  <div class="notification-list">
+    <div *ngIf="notifications.length === 0" class="no-notifs">
+      No events found
+    </div>
+
+    <div *ngFor="let n of notifications"
+         class="notification-item"
+         [class.unread]="n.unread"
+         (click)="onNotificationClick(n.id)">
+
+      <div class="notif-icon" [ngClass]="getEventDisplay(n.eventName).css">
+        {{ getEventDisplay(n.eventName).icon }}
+      </div>
+
+      <div class="notif-content">
+        <div class="notif-title">
+          <strong>{{ n.iccid }}</strong> {{ getEventDisplay(n.eventName).status }}
+          <span class="new-tag" *ngIf="n.unread">NEW</span>
+        </div>
+        <div class="notif-operator">Operator: {{ n.companyName || '—' }}</div>
+        <div class="notif-time">{{ timeAgo(n.eventTime) }}</div>
+      </div>
+    </div>
+  </div>
+</div>

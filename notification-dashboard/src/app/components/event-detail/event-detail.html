@@ -1,0 +1,38 @@
+<div class="detail-card">
+  <a routerLink="/" class="back-link">← Back to Dashboard</a>
+
+  <div *ngIf="isLoading" class="loading">Loading event details...</div>
+
+  <div *ngIf="!isLoading && !event" class="no-data">Event not found.</div>
+
+  <div *ngIf="event">
+    <h2>{{ event.eventName }}</h2>
+
+    <div class="detail-row" *ngFor="let field of [
+      { label: 'Event Name', value: event.eventName },
+      { label: 'ICCID', value: event.iccid },
+      { label: 'Session ID', value: event.sessionId },
+      { label: 'SIM ID', value: event.simId },
+      { label: 'Group Name', value: event.groupName },
+      { label: 'Company Name', value: event.companyName },
+      { label: 'Event Time', value: event.eventTime }
+    ]">
+      <div class="label">{{ field.label }}</div>
+      <div class="value">{{ field.value || '—' }}</div>
+    </div>
+
+    <div class="detail-row">
+      <div class="label">Multi-SIM</div>
+      <div class="value">
+        <span class="tag" [ngClass]="event.multiSim ? 'tag-true' : 'tag-false'">{{ event.multiSim }}</span>
+      </div>
+    </div>
+
+    <div class="detail-row">
+      <div class="label">Recovery</div>
+      <div class="value">
+        <span class="tag" [ngClass]="event.recovery ? 'tag-true' : 'tag-false'">{{ event.recovery }}</span>
+      </div>
+    </div>
+  </div>
+</div>

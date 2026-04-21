@@ -1,0 +1,38 @@
+<div class="card">
+  <div class="card-header">
+    <h2>All Network Events</h2>
+    <span class="record-count">{{ totalRecords }} total records</span>
+  </div>
+
+  <div *ngIf="isLoading" class="loading">Loading data...</div>
+
+  <table *ngIf="!isLoading && events.length > 0">
+    <thead>
+      <tr>
+        <th>Event Name</th><th>ICCID</th><th>Session ID</th><th>SIM ID</th>
+        <th>Group</th><th>Company</th><th>Multi-SIM</th><th>Recovery</th><th>Event Time</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let e of events" (click)="onRowClick(e.id)">
+        <td><strong>{{ e.eventName }}</strong></td>
+        <td>{{ e.iccid }}</td>
+        <td>{{ e.sessionId }}</td>
+        <td>{{ e.simId }}</td>
+        <td>{{ e.groupName }}</td>
+        <td>{{ e.companyName }}</td>
+        <td><span class="tag" [ngClass]="e.multiSim ? 'tag-true' : 'tag-false'">{{ e.multiSim }}</span></td>
+        <td><span class="tag" [ngClass]="e.recovery ? 'tag-true' : 'tag-false'">{{ e.recovery }}</span></td>
+        <td>{{ e.eventTime }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div *ngIf="!isLoading && events.length === 0" class="no-data">No events found</div>
+
+  <div class="pagination" *ngIf="totalPages > 1">
+    <button (click)="prevPage()" [disabled]="currentPage === 0">← Previous</button>
+    <span>Page {{ currentPage + 1 }} of {{ totalPages }}</span>
+    <button (click)="nextPage()" [disabled]="currentPage >= totalPages - 1">Next →</button>
+  </div>
+</div>

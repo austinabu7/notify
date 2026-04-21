@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Detail</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; color: #1a1a2e; }
+        .navbar { background: #1a1a2e; color: white; padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 16px; }
+        .navbar a { color: #90caf9; text-decoration: none; font-size: 14px; }
+        .navbar a:hover { text-decoration: underline; }
+        .navbar h1 { font-size: 18px; font-weight: 600; }
+        .container { max-width: 800px; margin: 24px auto; padding: 0 16px; }
+        .detail-card { background: white; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); padding: 24px; }
+        .detail-card h2 { font-size: 18px; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid #eee; }
+        .detail-row { display: flex; padding: 10px 0; border-bottom: 1px solid #f5f5f5; }
+        .detail-label { width: 180px; font-weight: 600; font-size: 13px; color: #666; }
+        .detail-value { flex: 1; font-size: 14px; word-break: break-all; }
+        .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        .tag-true { background: #d4edda; color: #155724; }
+        .tag-false { background: #f8d7da; color: #721c24; }
+        .loading { text-align: center; padding: 40px; color: #aaa; }
+    </style>
+</head>
+<body>
+<nav class="navbar">
+    <a href="index.html">← Back to Dashboard</a>
+    <h1>Event Detail</h1>
+</nav>
+<div class="container">
+    <div class="detail-card" id="detailCard">
+        <div class="loading">Loading event details...</div>
+    </div>
+</div>
+<script>
+    const params = new URLSearchParams(window.location.search);
+    const eventId = params.get('id');
+
+    if (!eventId) {
+        document.getElementById('detailCard').innerHTML = '<p>No event ID provided.</p>';
+    } else {
+        fetch('/networkevents/' + encodeURIComponent(eventId))
+            .then(r => { if (!r.ok) throw new Error('Not found'); return r.json(); })
+            .then(e => {
+                const fields = [
+                    ['Event Name', e.eventName],
+                    ['ICCID', e.iccid],
+                    ['Session ID', e.sessionId],
+                    ['SIM ID', e.simId],
+                    ['Group Name', e.groupName],
+                    ['Company Name', e.companyName],
+                    ['Multi-SIM', e.multiSim],
+                    ['Recovery', e.recovery],
+                    ['Event Time', e.eventTime]
+                ];
+                let html = '<h2>' + (e.eventName || 'Event') + '</h2>';
+                for (const [label, value] of fields) {
+                    let display;
+                    if (typeof value === 'boolean') {
+                        display = `<span class="tag ${value ? 'tag-true' : 'tag-false'}">${value}</span>`;
+                    } else {
+                        display = value || '—';
+                    }
+                    html += `<div class="detail-row"><div class="detail-label">${label}</div><div class="detail-value">${display}</div></div>`;
+                }
+                document.getElementById('detailCard').innerHTML = html;
+            })
+            .catch(() => {
+                document.getElementById('detailCard').innerHTML = '<p>Event not found.</p>';
+            });
+    }
+</script>
+</body>
+</html>

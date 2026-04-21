@@ -1,0 +1,60 @@
+.login-page {
+  min-height: 100vh; display: flex; align-items: center;
+  justify-content: center; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+}
+.login-card {
+  background: white; border-radius: 16px; padding: 40px;
+  width: 420px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+.login-header {
+  text-align: center; margin-bottom: 24px;
+  .icon { font-size: 48px; display: block; margin-bottom: 12px; }
+  h1 { font-size: 22px; font-weight: 700; color: #1a1a2e; margin-bottom: 4px; }
+  p { font-size: 14px; color: #888; }
+}
+.admin-toggle {
+  margin-bottom: 20px; text-align: center;
+  .toggle-label {
+    cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 16px; border: 2px solid #e0e0e0; border-radius: 10px;
+    transition: all 0.2s;
+    &:hover { border-color: #ff9800; background: #fff8e1; }
+    input { cursor: pointer; width: 18px; height: 18px; }
+    .toggle-text { font-size: 14px; font-weight: 600; color: #555; }
+  }
+  input:checked + .toggle-text { color: #e65100; }
+}
+.form-group {
+  margin-bottom: 20px;
+  label { display: block; font-size: 13px; font-weight: 600; color: #555; margin-bottom: 6px; }
+  select {
+    width: 100%; padding: 12px 14px; border: 2px solid #e0e0e0; border-radius: 10px;
+    font-size: 15px; font-family: inherit; background: white; cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%23666' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center;
+    &:focus { outline: none; border-color: #1976d2; }
+  }
+}
+.selected-info {
+  text-align: center; margin-bottom: 20px; font-size: 13px; color: #666; min-height: 20px;
+  strong { color: #1976d2; }
+}
+.admin-info {
+  text-align: center; margin-bottom: 20px; padding: 16px;
+  background: #fff3e0; border: 2px solid #ffcc80; border-radius: 10px;
+  .admin-badge {
+    display: inline-block; padding: 4px 12px; background: #e65100; color: white;
+    border-radius: 20px; font-size: 12px; font-weight: 700; margin-bottom: 8px;
+  }
+  p { font-size: 13px; color: #555; margin-top: 6px;
+    strong { color: #e65100; }
+  }
+}
+.enter-btn {
+  width: 100%; padding: 14px; background: #1976d2; color: white; border: none;
+  border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer;
+  font-family: inherit; transition: background 0.2s;
+  &:hover { background: #1565c0; }
+  &.admin-btn { background: #e65100; &:hover { background: #bf360c; } }
+}

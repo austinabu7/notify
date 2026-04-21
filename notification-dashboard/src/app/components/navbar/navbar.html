@@ -1,0 +1,48 @@
+<nav class="navbar">
+  <h1>📡 Network Events Dashboard</h1>
+
+  <div class="navbar-right">
+    <!-- Identity Section with SSE Status -->
+    <div class="identity" [class.admin-identity]="isSuperAdmin">
+      
+      <!-- SSE Connection Indicator -->
+      <span 
+        class="sse-dot" 
+        [class.connected]="sseConnected$ | async"
+        [title]="(sseConnected$ | async) ? 'SSE Connected' : 'SSE Disconnected'"
+      ></span>
+
+      <!-- Role Badge -->
+      @if (isSuperAdmin) {
+        <span class="identity-text admin-badge">🛡️ SUPER ADMIN</span>
+      } @else {
+        <span class="identity-text user-badge">
+          {{ sellerId$ | async }} / {{ accountId$ | async }}
+        </span>
+      }
+    </div>
+
+    <!-- Notification Bell -->
+    <app-notification-bell></app-notification-bell>
+
+    <!-- Logout Button -->
+    <button 
+      class="logout-btn" 
+      (click)="onLogout()" 
+      title="Logout / Change Identity"
+      [disabled]="false"
+    >
+      ↩ Switch
+    </button>
+  </div>
+</nav>
+
+<!-- Optional: Debug Info (Remove in Production) -->
+<div class="debug-info" *ngIf="false">
+  <small>
+    SSE: {{ sseConnected$ | async }} | 
+    Seller: {{ sellerId$ | async }} | 
+    Account: {{ accountId$ | async }} | 
+    Admin: {{ isSuperAdmin }}
+  </small>
+</div>

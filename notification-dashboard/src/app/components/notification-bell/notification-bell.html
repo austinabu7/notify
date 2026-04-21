@@ -1,0 +1,22 @@
+<div class="notification-area" (click)="toggleDropdown($event)">
+  <div class="bell-icon">
+    🔔
+    <span class="badge" *ngIf="unreadCount > 0">
+      {{ unreadCount > 99 ? '99+' : unreadCount }}
+    </span>
+  </div>
+
+  <app-notification-dropdown
+    *ngIf="isDropdownOpen"
+    [notifications]="notifications"
+    [lastUpdatedText]="lastUpdatedText"
+    [isRefreshing]="isRefreshing"
+    [isFilterActive]="isFilterActive"
+    [filterFromTime]="filterFromTime"
+    [filterToTime]="filterToTime"
+    (refresh)="onRefresh()"
+    (filterApply)="onFilterApply($event)"
+    (filterClear)="onFilterClear()"
+    (click)="$event.stopPropagation()">
+  </app-notification-dropdown>
+</div>

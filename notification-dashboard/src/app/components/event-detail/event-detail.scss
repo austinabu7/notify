@@ -1,0 +1,18 @@
+.detail-card {
+  background: white; border-radius: 8px; padding: 24px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); max-width: 800px; margin: 0 auto;
+
+  h2 { font-size: 18px; margin: 16px 0 20px; padding-bottom: 12px; border-bottom: 2px solid #eee; }
+}
+
+.back-link { color: #0077b6; text-decoration: none; font-size: 14px;
+  &:hover { text-decoration: underline; }
+}
+
+.detail-row {
+  display: flex; padding: 10px 0; border-bottom: 1px solid #f5f5f5;
+  .label { width: 180px; font-weight: 600; font-size: 13px; color: #666; }
+  .value { flex: 1; font-size: 14px; word-break: break-all; }
+}
+
+.loading, .no-data { text-align: center; padding: 40px; color: #aaa; }

@@ -1,0 +1,33 @@
+<div class="filter-box">
+  <div class="filter-title">Filter by time period</div>
+  <button class="close-btn" (click)="onClose()">✕</button>
+
+  <div class="filter-row">
+    <label>From</label>
+    <input type="date" [(ngModel)]="fromDate">
+    <input type="time" [(ngModel)]="fromTime">
+  </div>
+
+  <div class="filter-row">
+    <label>To</label>
+    <input type="date" [(ngModel)]="toDate">
+    <input type="time" [(ngModel)]="toTime">
+  </div>
+
+  <div class="quick-filters">
+    <button *ngFor="let q of [
+      {hours: 1, label: 'Last 1 hr'},
+      {hours: 6, label: 'Last 6 hrs'},
+      {hours: 24, label: 'Last 24 hrs'},
+      {hours: 168, label: 'Last 7 days'},
+      {hours: 720, label: 'Last 30 days'}
+    ]"
+    class="quick-btn"
+    [class.active]="activeQuick === q.label"
+    (click)="onQuickFilter(q.hours, q.label)">
+      {{ q.label }}
+    </button>
+  </div>
+
+  <button class="apply-btn" (click)="onApply()">Apply Filter</button>
+</div>
